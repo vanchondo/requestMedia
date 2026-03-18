@@ -65,8 +65,8 @@ SERVICE_URL = config.get('Default', 'serviceUrl')
 REQUEST_API_URL = SERVICE_URL + "/api/v1"
 DISCOVER_PATH = REQUEST_API_URL + "/discover"
 
-MOVIES_TO_REQUEST = 10
-PAGES_TO_SEARCH = 100
+MOVIES_TO_REQUEST = int(config.get('Default', 'moviesToRequest'))
+PAGES_TO_SEARCH = int(config.get('Default', 'pagesToSearch'))
 
 # request_movies(DISCOVER_PATH + '/movies', MOVIES_TO_REQUEST, PAGES_TO_SEARCH)
 request_movies(DISCOVER_PATH + '/trending', MOVIES_TO_REQUEST, PAGES_TO_SEARCH)
