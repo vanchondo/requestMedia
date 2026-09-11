@@ -3,6 +3,8 @@ import logging
 
 import requests
 
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
 
 def request_movies(url, moviesToRequest, pagesToSearch):
     ids = []
@@ -67,6 +69,13 @@ DISCOVER_PATH = REQUEST_API_URL + "/discover"
 
 MOVIES_TO_REQUEST = int(config.get('Default', 'moviesToRequest'))
 PAGES_TO_SEARCH = int(config.get('Default', 'pagesToSearch'))
+
+masked_api_key = (API_KEY[:4] + "****" + API_KEY[-4:]) if len(API_KEY) > 8 else "****"
+logging.info(f"Configuración leída de application.properties:")
+logging.info(f"  apiKey: {masked_api_key}")
+logging.info(f"  serviceUrl: {SERVICE_URL}")
+logging.info(f"  moviesToRequest: {MOVIES_TO_REQUEST}")
+logging.info(f"  pagesToSearch: {PAGES_TO_SEARCH}")
 
 # request_movies(DISCOVER_PATH + '/movies', MOVIES_TO_REQUEST, PAGES_TO_SEARCH)
 request_movies(DISCOVER_PATH + '/trending', MOVIES_TO_REQUEST, PAGES_TO_SEARCH)
