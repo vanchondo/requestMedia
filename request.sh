@@ -19,6 +19,7 @@ docker build -q -t requestmedia:latest . >/dev/null
 
 docker run --rm --name requestmedia \
   -v "$PWD/application.properties:/app/application.properties:ro" \
+  -v /etc/localtime:/etc/localtime:ro \
   requestmedia:latest
 
 docker image prune -f --filter label=app=requestmedia >/dev/null 2>&1 || true
