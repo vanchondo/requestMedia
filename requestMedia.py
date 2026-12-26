@@ -14,28 +14,45 @@ def request_movies(url, moviesToRequest, pagesToSearch):
         'content-type': 'application/json'
     }
 
-    while page < pagesToSearch and len(ids) < moviesToRequest:
+    while page <= pagesToSearch and len(ids) < moviesToRequest:
         params = {
             'page': page
         }
 
+        response = None
         try:
-            response = requests.get(url, params=params, headers=headers)
+            response = requests.get(url, params=params, headers=headers, timeout=30)
             response.raise_for_status()
             movies_json = response.json()
 
             popular_movies = movies_json["results"]
             for movie in popular_movies:
-                if len(ids) < moviesToRequest and movie.get("mediaInfo") == None and movie.get("adult") == False and movie.get("mediaType") == "movie":
+                if (len(ids) < moviesToRequest
+                        and movie.get("mediaInfo") is None
+                        and movie.get("adult") is False
+                        and movie.get("mediaType") == "movie"
+                        and movie["id"] not in ids):
                     ids.append(movie['id'])
 
-        except requests.exceptions.RequestException as e:
-            logging.error(f"Request failed: {e}")
+        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+            body = response.text[:500] if response is not None else ''
+            logging.error(f"Discover request failed on page {page}: {e} {body}")
 
         page+=1
 
+    logging.info(f"Movies selected to request: {ids}")
+    if not ids:
+        logging.warning("No movies found to request")
+
     for media_id in ids:
         try:
+            # Segunda verificación: confirmar en el detalle que no es contenido para adultos
+            detail = requests.get(REQUEST_API_URL + f'/movie/{media_id}', headers=headers, timeout=30)
+            detail.raise_for_status()
+            if detail.json().get("adult") is not False:
+                logging.warning(f"Skipping media ID {media_id}: adult content or unknown adult flag")
+                continue
+
             data = {
                 "mediaId": media_id,
                 "mediaType": "movie",
@@ -47,14 +64,14 @@ def request_movies(url, moviesToRequest, pagesToSearch):
                 "tags": []
             }
 
-            response = requests.post(REQUEST_API_URL + '/request', headers=headers, json=data)
+            response = requests.post(REQUEST_API_URL + '/request', headers=headers, json=data, timeout=30)
 
             if response.status_code == 201:
                 logging.info(f"Request successful for media ID: {media_id}")
             else:
-                logging.error(f"Request failed for media ID: {media_id} with status code: {response.status_code}")
+                logging.error(f"Request failed for media ID: {media_id} with status code: {response.status_code} - {response.text[:500]}")
 
-        except requests.exceptions.RequestException as e:
+        except (requests.exceptions.RequestException, ValueError) as e:
             logging.error(f"Request failed: {e} for media ID: {media_id}")
 
 
